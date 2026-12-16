@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0">
+<title>Onnupuram ➔ Tirumala | 5-Day Padayatra</title>
+
+<!-- ===================== PWA / Add to Home Screen ===================== -->
+<meta name="theme-color" content="#0F5257">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Padayatra">
+<meta name="description" content="5-Day Padayatra roadmap and live group tracker from Onnupuram to Tirumala.">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%230F5257'/%3E%3Ctext x='96' y='134' font-size='106' text-anchor='middle' fill='%23D4AF37'%3E%F0%9F%95%89%3C/text%3E%3C/svg%3E">
+
+<!-- ===================== Leaflet (CDN) ===================== -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<!-- ===================== Firebase Realtime DB (compat v10) ===================== -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<style>
+/* ============================================================
+   SACRED BENTO HERITAGE — design tokens
+   ============================================================ */
+:root{
+  --sand:#FAF6EE;        /* sandalwood cream */
+  --teal:#0F5257;        /* deep peacock teal */
+  --teal-2:#15696F;
+  --teal-ink:#0A3B3F;
+  --gold:#C59B27;        /* antique temple gold */
+  --gold-2:#D4AF37;
+  --gold-soft:#F6EDD4;
+  --ink:#1E293B;         /* dark charcoal */
+  --ink-soft:#6B7280;
+  --paper:#FFFFFF;
+  --line:#E7DCC4;
+  --ok:#15803D;
+  --warn:#B45309;
+  --danger:#B91C1C;
+  --shell:480px;
+  --nav-h:62px;
+  --r-lg:20px;
+  --r-md:14px;
+  --shadow-sm:0 1px 3px rgba(30,41,59,.07);
+  --shadow-md:0 4px 16px rgba(15,82,87,.10);
+  --kolam:radial-gradient(circle, rgba(197,155,39,.22) 1.4px, transparent 1.5px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:#EDE4D3;color:var(--ink);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;
+}
+#shell{
+  max-width:var(--shell);margin:0 auto;min-height:100vh;position:relative;
+  background:var(--sand);background-image:var(--kolam);background-size:16px 16px;
+  box-shadow:0 0 0 1px rgba(15,82,87,.08), 0 18px 60px rgba(15,82,87,.22);overflow-x:hidden;
+}
+button{font-family:inherit}
+.hidden{display:none !important}
+
+/* ============================================================
+   AUTH GATE  (one-time user login)
+   ============================================================ */
+#authGate{
+  position:fixed;inset:0;z-index:2000;overflow-y:auto;
+  background:linear-gradient(160deg,#0F5257 0%,#0A3B3F 55%,#07292C 100%);
+  display:flex;align-items:center;justify-content:center;padding:22px 16px;
+}
+.authcard{
+  width:100%;max-width:400px;background:var(--sand);border:2px solid var(--gold);
+  border-radius:96px 96px var(--r-lg) var(--r-lg) / 62px 62px var(--r-lg) var(--r-lg);
+  padding:26px 20px 20px;box-shadow:0 18px 50px rgba(0,0,0,.45);position:relative;
+  background-image:var(--kolam);background-size:16px 16px;
+}
+.authcard::before{
+  content:"🔱";position:absolute;top:-18px;left:50%;transform:translateX(-50%);
+  font-size:20px;background:#0C464A;border-radius:50%;padding:2px 8px;
+}
+.authom{width:54px;height:54px;margin:4px auto 8px;border-radius:50%;display:grid;place-items:center;
+  font-size:27px;background:#fff;border:2px solid var(--gold);box-shadow:var(--shadow-md)}
+.authcard h1{margin:0;text-align:center;font-size:19px;font-weight:900;color:var(--teal-ink)}
+.authcard .sub{text-align:center;font-size:12px;color:var(--ink-soft);margin:3px 0 16px}
+.authcard label{display:block;font-size:11px;font-weight:900;letter-spacing:.6px;
+  text-transform:uppercase;color:var(--teal);margin-top:12px}
+.phonewrap{position:relative}
+.phonewrap .cc{position:absolute;left:11px;top:50%;transform:translateY(-50%);
+  font-size:13.5px;font-weight:800;color:var(--ink-soft);pointer-events:none}
+.phonewrap input{padding-left:44px !important;letter-spacing:1px}
+.err{font-size:11.5px;color:var(--danger);font-weight:700;margin-top:6px;min-height:15px}
+.joinbtn{
+  width:100%;margin-top:14px;padding:14px;border:none;border-radius:13px;
+  background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#3A2B05;
+  font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 3px 12px rgba(197,155,39,.45);
+}
+.authnote{font-size:10.5px;color:var(--ink-soft);text-align:center;margin-top:11px;line-height:1.5}
+
+/* ============================================================
+   MODAL (admin login)
+   ============================================================ */
+.modal{position:fixed;inset:0;z-index:1800;background:rgba(10,59,63,.72);
+  display:flex;align-items:center;justify-content:center;padding:18px}
+.modalcard{width:100%;max-width:360px;background:var(--paper);border:2px solid var(--gold);
+  border-radius:var(--r-lg);padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.modalcard h2{margin:0 0 3px;font-size:17px;font-weight:900;color:var(--teal-ink);text-align:center}
+.modalcard .ms{text-align:center;font-size:11.5px;color:var(--ink-soft);margin-bottom:10px}
+.mrow{display:flex;gap:8px;margin-top:12px}
+.mrow .btn{flex:1;text-align:center}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+.topbar{
+  position:sticky;top:0;z-index:900;
+  background:linear-gradient(135deg,var(--teal) 0%,var(--teal-ink) 100%);
+  color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;
+  display:flex;align-items:center;gap:9px;border-bottom:2px solid var(--gold);
+}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;
+  background:repeating-linear-gradient(90deg,var(--gold-2) 0 8px,transparent 8px 14px)}
+.om{width:38px;height:38px;flex:0 0 auto;border-radius:11px;display:grid;place-items:center;
+  font-size:20px;background:rgba(212,175,55,.16);border:1.5px solid var(--gold)}
+.brand{flex:1;min-width:0}
+.brand h1{margin:0;font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand p{margin:1px 0 0;font-size:10.5px;color:#CFE6E4;font-weight:500;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.adminbtn{flex:0 0 auto;background:rgba(212,175,55,.18);border:1px solid var(--gold);
+  color:var(--gold-2);border-radius:999px;padding:6px 10px;font-size:11px;font-weight:900;cursor:pointer}
+.adminbtn.on{background:var(--gold);color:#3A2B05}
+.userpill{
+  display:flex;align-items:center;gap:8px;padding:7px 12px;
+  background:linear-gradient(90deg,#0C464A,#0A3B3F);color:#fff;
+  border-bottom:1px solid rgba(212,175,55,.35);position:sticky;top:0;z-index:880;
+}
+.userpill .av{width:24px;height:24px;border-radius:50%;background:var(--gold);color:var(--teal-ink);
+  display:grid;place-items:center;font-weight:900;font-size:11.5px;flex:0 0 auto}
+.userpill .un{font-size:12px;font-weight:800}
+.userpill .up{font-size:10.5px;color:#9FD2CF}
+.userpill .tag{margin-left:auto;font-size:9.5px;font-weight:900;letter-spacing:.5px;
+  background:rgba(212,175,55,.2);color:var(--gold-2);border-radius:999px;padding:3px 8px}
+
+/* broadcast banner */
+.bcast{
+  display:flex;gap:9px;align-items:flex-start;padding:10px 12px;
+  background:linear-gradient(135deg,#FEF3C7,#FDE9C8);border-bottom:2px solid var(--gold);
+  color:#78350F;font-size:12.3px;line-height:1.45;
+}
+.bcast .bi{font-size:16px;line-height:1.2;animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+.bcast b{display:block;font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--warn)}
+.bcast .bt{font-size:10px;color:#92400E;opacity:.8;margin-top:3px}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+main{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px)}
+.view{display:none}
+.view.active{display:block}
+.wrap{padding:12px}
+.sect{font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--teal);
+  margin:16px 2px 8px;display:flex;align-items:center;gap:8px}
+.sect::after{content:"";flex:1;height:1px;
+  background:repeating-linear-gradient(90deg,var(--gold) 0 6px,transparent 6px 11px)}
+
+/* ============================================================
+   HERO (temple arch)
+   ============================================================ */
+.hero{position:relative;margin-top:10px;padding:16px 15px 15px;
+  background:linear-gradient(170deg,#FFFDF8 0%,#F7F0E0 100%);border:2px solid var(--gold);
+  border-radius:110px 110px var(--r-lg) var(--r-lg) / 68px 68px var(--r-lg) var(--r-lg);
+  box-shadow:var(--shadow-md)}
+.hero::before{content:"🔱";position:absolute;top:-17px;left:50%;transform:translateX(-50%);
+  font-size:18px;background:var(--sand);padding:0 7px;line-height:1.6}
+.hero::after{content:"";position:absolute;inset:6px;border:1px solid rgba(197,155,39,.45);
+  border-radius:104px 104px 15px 15px / 62px 62px 15px 15px;pointer-events:none}
+.hero .eyebrow{text-align:center;font-size:10px;font-weight:800;letter-spacing:1.4px;
+  text-transform:uppercase;color:var(--gold);margin-top:6px}
+.hero .hplace{text-align:center;font-size:19px;font-weight:900;color:var(--teal-ink);margin:3px 12px 0;line-height:1.25}
+.hero .harea{text-align:center;font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+.hstats{display:flex;justify-content:center;gap:9px;margin:12px 0 4px}
+.hstat{flex:1;background:rgba(15,82,87,.05);border:1px solid rgba(15,82,87,.12);
+  border-radius:12px;padding:8px 5px;text-align:center}
+.hstat b{display:block;font-size:16.5px;font-weight:900;color:var(--teal);line-height:1.1}
+.hstat span{font-size:9px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--ink-soft)}
+.prog{margin-top:12px}
+.prog .ptop{display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;
+  color:var(--ink-soft);margin-bottom:5px}
+.ptrack{height:11px;border-radius:999px;background:#E8DFCB;overflow:hidden;border:1px solid rgba(197,155,39,.4)}
+.pfill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--gold-2),var(--teal));transition:width .5s ease}
+.goldbtn{display:block;width:100%;margin-top:13px;padding:13px;border-radius:13px;border:none;
+  background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#3A2B05;font-size:14.5px;
+  font-weight:900;text-align:center;text-decoration:none;box-shadow:0 3px 10px rgba(197,155,39,.45);cursor:pointer}
+.goldbtn:active{transform:translateY(1px)}
+
+/* ============================================================
+   BENTO 2-COLUMN
+   ============================================================ */
+.bento2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tile{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);
+  padding:12px 11px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+.tile h3{margin:0 0 7px;font-size:10.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;
+  color:var(--teal);display:flex;align-items:center;gap:5px}
+.radar{position:relative;width:84px;height:84px;margin:2px auto 6px}
+.radar .ring{position:absolute;inset:0;border:1.5px solid rgba(15,82,87,.22);border-radius:50%}
+.radar .ring.r2{inset:15px;opacity:.8}
+.radar .ring.r3{inset:29px;opacity:.6}
+.radar .sweep{position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg, rgba(21,105,111,.42) 0deg, rgba(21,105,111,0) 72deg, rgba(21,105,111,0) 360deg);
+  animation:spin 3.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.radar .pulse{position:absolute;left:50%;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;
+  border-radius:50%;background:var(--gold-2);box-shadow:0 0 0 0 rgba(212,175,55,.65);
+  animation:pulse 1.9s ease-out infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 21px rgba(212,175,55,0)}100%{box-shadow:0 0 0 0 rgba(212,175,55,0)}}
+.radar .cnt{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.radar .cnt b{font-size:19px;font-weight:900;color:var(--teal);line-height:1}
+.radar .cnt i{font-style:normal;font-size:8.5px;font-weight:800;color:var(--ink-soft)}
+.spread{font-size:10.5px;color:var(--ink-soft);line-height:1.5}
+.spread b{color:var(--ink);font-weight:800}
+.gpsrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gpslbl{font-size:12px;font-weight:900;color:var(--teal-ink);line-height:1.25}
+.gpsstat{font-size:10.5px;color:var(--ink-soft);margin-top:3px;line-height:1.4}
+.switch{position:relative;width:50px;height:28px;flex:0 0 auto}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.slider{position:absolute;inset:0;background:#D6CDB9;border-radius:999px;transition:.2s;cursor:pointer}
+.slider::before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;
+  border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch input:checked + .slider{background:var(--ok)}
+.switch input:checked + .slider::before{transform:translateX(22px)}
+.waterbar{height:7px;border-radius:999px;background:#E3EEF0;margin:9px 0 6px;overflow:hidden}
+.waterbar i{display:block;height:100%;background:linear-gradient(90deg,#38BDF8,var(--teal));border-radius:999px}
+.hydtip{font-size:10.5px;color:var(--ink-soft);line-height:1.4}
+.hydtip b{color:var(--teal-ink);display:block;font-size:11.5px}
+
+/* ============================================================
+   5-DAY TILES
+   ============================================================ */
+.daystrip{display:flex;gap:7px;overflow-x:auto;padding:2px;scrollbar-width:none}
+.daystrip::-webkit-scrollbar{display:none}
+.dtile{flex:1 0 76px;background:var(--paper);border:1.5px solid var(--line);border-radius:13px;
+  padding:9px 6px;text-align:center;cursor:pointer;transition:.16s;box-shadow:var(--shadow-sm)}
+.dtile .dd{font-size:10px;font-weight:800;letter-spacing:.6px;color:var(--ink-soft);text-transform:uppercase}
+.dtile .dk{font-size:15.5px;font-weight:900;color:var(--teal);line-height:1.15;margin:2px 0}
+.dtile .dk small{font-size:9.5px;font-weight:800}
+.dtile .ds{font-size:8.8px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;
+  border-radius:999px;padding:2px 5px;display:inline-block}
+.ds-done{background:#DCFCE7;color:var(--ok)}
+.ds-today{background:var(--gold-soft);color:var(--warn)}
+.ds-plan{background:#EEF2F7;color:var(--ink-soft)}
+.ds-dars{background:#FDE9D0;color:#9A3412}
+.dtile[aria-selected="true"]{border-color:var(--teal);
+  background:linear-gradient(170deg,#0F5257,#15696F);box-shadow:0 4px 12px rgba(15,82,87,.35)}
+.dtile[aria-selected="true"] .dd{color:#9FD2CF}
+.dtile[aria-selected="true"] .dk{color:#fff}
+.alldays{width:100%;margin-top:9px;border:1.5px dashed var(--gold);background:transparent;color:var(--teal);
+  border-radius:11px;padding:9px;font-size:12px;font-weight:800;cursor:pointer}
+.alldays[aria-selected="true"]{background:var(--teal);color:#fff;border-style:solid;border-color:var(--teal)}
+
+/* ============================================================
+   TEMPLE-PASS TIMELINE
+   ============================================================ */
+.timeline{position:relative;padding:6px 0 10px 0;margin-left:4px}
+.rope{position:absolute;left:19px;top:0;bottom:0;width:11px;border-radius:6px;
+  background:repeating-linear-gradient(48deg,#E8C65A 0 4px,#C59B27 4px 8px,#8A6B12 8px 12px);
+  box-shadow:inset 0 0 5px rgba(0,0,0,.45), 0 0 0 1px rgba(138,107,18,.5)}
+.rope::before,.rope::after{content:"";position:absolute;left:-4px;right:-4px;height:7px;border-radius:4px;
+  background:linear-gradient(180deg,#E8C65A,#8A6B12)}
+.rope::before{top:-3px}
+.rope::after{bottom:-3px}
+.leg{position:relative;padding-left:66px;margin:0 0 9px;display:flex;align-items:center;gap:7px;
+  flex-wrap:wrap;min-height:22px}
+.leg::before{content:"";position:absolute;left:18px;top:50%;width:13px;height:13px;margin-top:-6.5px;
+  border-radius:50%;background:radial-gradient(circle at 35% 30%,#F0D97C,#A67C14);
+  border:1.5px solid #fff8e1;z-index:2}
+.legpill{background:var(--teal);color:#fff;font-size:11.5px;font-weight:900;padding:3px 10px;
+  border-radius:999px;box-shadow:var(--shadow-sm)}
+.legcum{font-size:10.5px;color:var(--ink-soft);font-weight:700}
+.stop{position:relative;padding-left:66px;margin-bottom:12px}
+.bell{position:absolute;left:4px;top:16px;width:41px;height:41px;border-radius:50%;display:grid;
+  place-items:center;font-size:18px;z-index:3;background:radial-gradient(circle at 34% 28%,#FFF6DA,#F0DFA8);
+  border:2.5px solid var(--gold);box-shadow:0 3px 8px rgba(109,82,10,.35)}
+.bell::before{content:"";position:absolute;left:50%;top:-13px;width:3px;height:13px;margin-left:-1.5px;
+  background:linear-gradient(180deg,#8A6B12,#D4AF37);border-radius:2px}
+.pass{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);
+  box-shadow:var(--shadow-sm);padding:12px 50px 12px 13px;overflow:hidden}
+.pass::before{content:"";position:absolute;inset:0;background-image:var(--kolam);
+  background-size:13px 13px;opacity:.5;pointer-events:none}
+.tear{position:absolute;right:42px;top:9px;bottom:9px;border-left:2px dashed #D9C9A3}
+.notch{position:absolute;right:36px;width:13px;height:13px;border-radius:50%;background:var(--sand);
+  border:1px solid var(--line)}
+.notch.t{top:-7px}
+.notch.b{bottom:-7px}
+.stub{position:absolute;right:0;top:0;bottom:0;width:42px;background:linear-gradient(180deg,#F7F1E2,#EFE5CE);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.stub .sg{font-size:15px;opacity:.85}
+.stub .sd{font-size:9px;font-weight:900;color:var(--gold);letter-spacing:.6px;
+  writing-mode:vertical-rl;transform:rotate(180deg)}
+.badge{display:inline-block;font-size:9.5px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;
+  padding:3px 9px;border-radius:999px;margin-bottom:6px;position:relative}
+.b-start{background:#DCFCE7;color:var(--ok)}
+.b-breakfast{background:#FEF3C7;color:var(--warn)}
+.b-lunch{background:#DBEAFE;color:#1D4ED8}
+.b-dinner{background:#EDE9FE;color:#6D28D9}
+.b-darshanam{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#3A2B05}
+.place{font-size:15px;font-weight:900;margin:0;line-height:1.3;position:relative}
+.area{font-size:12px;color:var(--ink-soft);margin:1px 0 0;position:relative}
+.kmline{position:relative;margin:7px 0 0;font-size:10.8px;font-weight:800;color:var(--teal);
+  background:rgba(15,82,87,.07);border-radius:7px;padding:4px 8px;line-height:1.45}
+.note{position:relative;margin-top:6px;font-size:11px;color:var(--warn);background:#FFFBEB;
+  border-left:3px solid var(--gold);padding:5px 8px;border-radius:0 7px 7px 0;line-height:1.45}
+.tealbtn{position:relative;display:inline-block;margin-top:9px;padding:8px 13px;border-radius:10px;
+  background:var(--teal);color:#fff;font-size:11.5px;font-weight:800;text-decoration:none;box-shadow:var(--shadow-sm)}
+.tealbtn:active{background:var(--teal-ink)}
+
+/* ============================================================
+   PANELS / FORMS
+   ============================================================ */
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);padding:13px;
+  box-shadow:var(--shadow-sm);margin-bottom:10px}
+.panel h2{margin:0 0 9px;font-size:13.5px;font-weight:900;color:var(--teal-ink)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.muted{font-size:11.5px;color:var(--ink-soft)}
+.btn{border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-size:12px;font-weight:800;
+  cursor:pointer;background:var(--gold-soft);color:var(--warn)}
+.btn.teal{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn.wide{width:100%;margin-top:8px}
+.btn.red{background:#FEE2E2;color:var(--danger);border-color:#FCA5A5}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],input[type=tel],input[type=password],input[type=search],input[type=date],textarea{
+  width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;
+  font-family:inherit;background:#FFFDF8;color:var(--ink);margin-top:6px}
+textarea{resize:vertical;min-height:70px;line-height:1.45}
+.banner{border-radius:var(--r-md);padding:11px 12px;font-size:11.8px;line-height:1.55;margin-bottom:10px;
+  background:var(--gold-soft);border:1px solid var(--gold);color:#6B4E07}
+.banner b{display:block;margin-bottom:3px;font-size:12.5px}
+.banner code{background:#FFFDF5;border:1px solid var(--gold);border-radius:5px;padding:1px 4px;
+  font-size:11px;word-break:break-all}
+.banner.err{background:#FEE2E2;border-color:#FCA5A5;color:#7F1D1D}
+.banner.demo{background:#E0F2FE;border-color:#7DD3FC;color:#0C4A6E}
+#map{height:56vh;min-height:300px;border-radius:var(--r-md);border:1px solid var(--line);background:#E6EDEF}
+.legend{display:flex;flex-wrap:wrap;gap:9px;margin-top:9px}
+.legend span{font-size:10.5px;color:var(--ink-soft);display:flex;align-items:center;gap:4px}
+.sw{width:10px;height:10px;border-radius:50%;display:inline-block}
+.pin{width:28px;height:28px;border-radius:50% 50% 50% 3px;transform:rotate(-45deg);border:2.5px solid #fff;
+  box-shadow:0 2px 6px rgba(0,0,0,.4);display:grid;place-items:center}
+.pin i{transform:rotate(45deg);font-style:normal;color:#fff;font-weight:900;font-size:11.5px}
+.pin-me{background:#1D4ED8}
+.pin-other{background:var(--gold)}
+.pin-stop{background:var(--teal)}
+
+/* ============================================================
+   ADMIN DIRECTORY
+   ============================================================ */
+.adminhead{background:linear-gradient(135deg,var(--teal),var(--teal-ink));color:#fff;border-radius:var(--r-md);
+  padding:13px;margin-bottom:10px;border:1px solid var(--gold)}
+.adminhead h2{margin:0;font-size:15px;font-weight:900;color:#fff}
+.adminhead p{margin:2px 0 0;font-size:11px;color:#9FD2CF}
+.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px}
+.statgrid div{background:rgba(255,255,255,.12);border-radius:10px;padding:7px 4px;text-align:center}
+.statgrid b{display:block;font-size:17px;font-weight:900;color:var(--gold-2)}
+.statgrid span{font-size:8.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#CFE6E4}
+.mrowc{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.mrowc:last-child{border-bottom:none}
+.mav{width:33px;height:33px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+  font-weight:900;font-size:13px;background:var(--gold-soft);color:var(--warn);border:1.5px solid var(--gold)}
+.mav.on{background:#DCFCE7;color:var(--ok);border-color:#86EFAC}
+.minfo{flex:1;min-width:0}
+.mname{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mmeta{font-size:10.5px;color:var(--ink-soft)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+.dot.on{background:var(--ok)}
+.dot.off{background:#9CA3AF}
+.macts{display:flex;gap:5px;flex:0 0 auto}
+.iconbtn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 8px;font-size:13px;
+  cursor:pointer;text-decoration:none;line-height:1}
+.iconbtn.call{background:#DCFCE7;border-color:#86EFAC}
+.iconbtn.loc{background:#DBEAFE;border-color:#93C5FD}
+.iconbtn:disabled{opacity:.4}
+
+/* ============================================================
+   BOTTOM NAV
+   ============================================================ */
+nav.bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:var(--shell);
+  z-index:950;display:grid;grid-template-columns:repeat(2,1fr);background:#FFFDF8;
+  border-top:2px solid var(--gold);padding-bottom:env(safe-area-inset-bottom);
+  box-shadow:0 -3px 16px rgba(15,82,87,.14)}
+nav.bottom.admin{grid-template-columns:repeat(3,1fr)}
+nav.bottom button{border:none;background:none;cursor:pointer;padding:8px 2px 9px;color:var(--ink-soft);
+  display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:800;position:relative}
+nav.bottom button .ic{font-size:19px;line-height:1}
+nav.bottom button[aria-selected="true"]{color:var(--teal)}
+nav.bottom button[aria-selected="true"]::before{content:"";position:absolute;top:0;left:26%;right:26%;
+  height:3px;background:var(--gold);border-radius:0 0 4px 4px}
+.navbadge{position:absolute;top:3px;right:calc(50% - 30px);background:var(--ok);color:#fff;font-size:9.5px;
+  font-weight:900;border-radius:999px;padding:1px 5px;min-width:17px}
+footer{text-align:center;color:var(--ink-soft);font-size:10.5px;padding:4px 16px 16px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<!-- ==================== ONE-TIME USER LOGIN ==================== -->
+<div id="authGate">
+  <div class="authcard">
+    <div class="authom">🕉️</div>
+    <h1>Join the Padayatra</h1>
+    <div class="sub">Onnupuram ➔ Tirumala · 5 Days · 151.6 km</div>
+
+    <label for="regName">Full Name</label>
+    <input type="text" id="regName" placeholder="Your full name" maxlength="40" autocomplete="name">
+
+    <label for="regPhone">Mobile Number</label>
+    <div class="phonewrap">
+      <span class="cc">+91</span>
+      <input type="tel" id="regPhone" placeholder="10-digit mobile" maxlength="10"
+             inputmode="numeric" autocomplete="tel">
+    </div>
+
+    <div class="err" id="regErr"></div>
+    <button class="joinbtn" id="regBtn" type="button">🙏 Join Yatra</button>
+    <div class="authnote">
+      One-time only — you will never be asked to log in again on this phone.<br>
+      Your name and number are shared with the yatra group so coordinators can reach you.
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ADMIN LOGIN MODAL ==================== -->
+<div id="adminModal" class="modal hidden">
+  <div class="modalcard">
+    <h2>👑 Admin Login</h2>
+    <div class="ms">Yatra coordinators only</div>
+    <label class="muted" for="admUser">Username</label>
+    <input type="text" id="admUser" placeholder="Username" autocomplete="off">
+    <label class="muted" for="admPass">Password</label>
+    <input type="password" id="admPass" placeholder="Password" autocomplete="off">
+    <div class="err" id="admErr"></div>
+    <div class="mrow">
+      <button class="btn" id="admCancel" type="button">Cancel</button>
+      <button class="btn teal" id="admLogin" type="button">Login</button>
+    </div>
+  </div>
+</div>
+
+<div id="shell">
+
+  <header class="topbar">
+    <div class="om">🕉️</div>
+    <div class="brand">
+      <h1>Onnupuram ➔ Tirumala</h1>
+      <p>5-Day Padayatra • Connected Pilgrimage</p>
+    </div>
+    <button class="adminbtn" id="adminTrigger" type="button">👑 Admin</button>
+  </header>
+
+  <div class="userpill" id="userPill">
+    <div class="av" id="uAv">?</div>
+    <div><div class="un" id="uName">—</div><div class="up" id="uPhone">—</div></div>
+    <div class="tag" id="uTag">YATRI</div>
+  </div>
+
+  <div class="bcast hidden" id="bcastBar">
+    <div class="bi">📢</div>
+    <div><b>Yatra Announcement</b><span id="bcastMsg"></span><div class="bt" id="bcastTime"></div></div>
+  </div>
+
+  <main>
+    <!-- ==================== VIEW 1 : ROADMAP ==================== -->
+    <section id="view-roadmap" class="view active">
+      <div class="wrap">
+        <div class="hero">
+          <div class="eyebrow" id="heroEyebrow">Next Stop</div>
+          <div class="hplace" id="heroPlace">—</div>
+          <div class="harea" id="heroArea">—</div>
+          <div class="hstats">
+            <div class="hstat"><b id="heroKm">—</b><span>Distance</span></div>
+            <div class="hstat"><b id="heroEta">—</b><span>Walk ETA</span></div>
+            <div class="hstat"><b id="heroLeft">—</b><span>To Tirumala</span></div>
+          </div>
+          <div class="prog">
+            <div class="ptop"><span id="progLeft">0 km covered</span><span id="progRight">of 151.6 km</span></div>
+            <div class="ptrack"><div class="pfill" id="progFill" style="width:0%"></div></div>
+          </div>
+          <a class="goldbtn" id="heroMaps" href="#" target="_blank" rel="noopener noreferrer">📍 Open Google Maps</a>
+        </div>
+
+        <div class="bento2">
+          <div class="tile">
+            <h3>📡 Live Group Radar</h3>
+            <div class="radar">
+              <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+              <div class="sweep"></div><div class="pulse"></div>
+              <div class="cnt"><div><b id="radarCount">0</b><br><i>/ 100 ACTIVE</i></div></div>
+            </div>
+            <div class="spread" id="radarSpread">Waiting for walkers…</div>
+          </div>
+          <div class="tile">
+            <h3>📍 Live GPS Sharing</h3>
+            <div class="gpsrow">
+              <div>
+                <div class="gpslbl">Share My Live Location</div>
+                <div class="gpsstat" id="gpsStat">OFF — battery saver</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="shareToggle" aria-label="Share my live location">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="waterbar"><i id="hydBar" style="width:35%"></i></div>
+            <div class="hydtip"><b id="hydBig">Drink 500ml water</b><span id="hydSub">Sip every 20–30 min while walking.</span></div>
+          </div>
+        </div>
+
+        <div class="sect">Yatra Days</div>
+        <div class="daystrip" id="dayStrip" role="tablist"></div>
+        <button class="alldays" id="allDaysBtn" type="button" aria-selected="false">🛕 View All 5 Days Together</button>
+
+        <div class="sect" id="timelineTitle">Temple Pass Route</div>
+        <div id="roadmap"></div>
+        <footer>🙏 Govinda Govinda · Walk together, rest together, reach together.</footer>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2 : LIVE GROUP MAP ==================== -->
+    <section id="view-live" class="view">
+      <div class="wrap">
+        <div id="fbBanner" class="banner hidden"></div>
+        <div class="panel">
+          <div class="row">
+            <div>
+              <div style="font-size:13.5px;font-weight:900">🟢 <span id="mapCount">0</span> / 100 active walkers</div>
+              <div class="muted" id="liveStatus">Location sharing is off</div>
+            </div>
+            <button class="btn teal" id="btnRecenter" type="button">Center on me</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="map"></div>
+          <div class="legend">
+            <span><i class="sw" style="background:#1D4ED8"></i>You</span>
+            <span><i class="sw" style="background:#C59B27"></i>Group walker</span>
+            <span><i class="sw" style="background:#0F5257"></i>Yatra stop</span>
+            <span>Active = updated in last 15 min</span>
+          </div>
+        </div>
+        <footer>Total route ≈ 151.6 km. Stop pins are exact; the dashed line is a straight-hop overview, not the walking path.</footer>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3 : ADMIN PANEL ==================== -->
+    <section id="view-admin" class="view">
+      <div class="wrap">
+        <div class="adminhead">
+          <h2>👑 Admin Control</h2>
+          <p>Yatra coordinator dashboard</p>
+          <div class="statgrid">
+            <div><b id="aTotal">0</b><span>Registered</span></div>
+            <div><b id="aOnline">0</b><span>Online</span></div>
+            <div><b id="aOffline">0</b><span>Offline</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>📢 Live Group Broadcast</h2>
+          <div class="muted">Shows instantly as a banner on every walker's screen.</div>
+          <textarea id="bcInput" maxlength="220" placeholder="e.g. Lunch ready at Bagayam school. Assemble by 1 PM."></textarea>
+          <button class="btn teal wide" id="bcSend" type="button">📣 Post Announcement</button>
+          <button class="btn wide" id="bcClear" type="button">Clear Announcement</button>
+        </div>
+
+        <div class="panel">
+          <h2>👥 Member Directory</h2>
+          <input type="search" id="memSearch" placeholder="Search by name or mobile number…">
+          <div id="memberTable" style="margin-top:8px"></div>
+        </div>
+
+        <button class="btn red wide" id="admLogout" type="button">🚪 Admin Logout</button>
+        <footer>Admin session ends when this browser tab is closed.</footer>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom" id="bottomNav" role="tablist">
+    <button id="tab-roadmap" role="tab" aria-selected="true" type="button">
+      <span class="ic">🛕</span><span>Roadmap</span></button>
+    <button id="tab-live" role="tab" aria-selected="false" type="button">
+      <span class="ic">🗺️</span><span>Live Map</span>
+      <span class="navbadge hidden" id="navBadge">0</span></button>
+    <button id="tab-admin" role="tab" aria-selected="false" type="button" class="hidden">
+      <span class="ic">👑</span><span>Admin</span></button>
+  </nav>
+</div>
+
+<script>
+/* ============================================================
+   1) CONFIG — PASTE YOUR FIREBASE KEYS HERE
+   ------------------------------------------------------------
+   Firebase Console ➔ Project settings ➔ Your apps ➔ Web app.
+   databaseURL is REQUIRED for Realtime Database.
+   While the PASTE_YOUR values remain, the app runs in DEMO MODE:
+   simulated walkers (clearly labelled) + your own real GPS pin,
+   and the broadcast is stored locally instead of in Firebase.
+   ============================================================ */
+const firebaseConfig = {
+  apiKey:            "PASTE_YOUR_API_KEY",
+  authDomain:        "PASTE_YOUR_PROJECT.firebaseapp.com",
+  databaseURL:       "https://PASTE_YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId:         "PASTE_YOUR_PROJECT",
+  storageBucket:     "PASTE_YOUR_PROJECT.appspot.com",
+  messagingSenderId: "PASTE_YOUR_SENDER_ID",
+  appId:             "PASTE_YOUR_APP_ID"
+};
+
+/* Admin credentials — change these before sharing the link.
+   NOTE: this is a client-side gate only. Anyone who views the page
+   source can read it, so treat it as a convenience lock, not security. */
+const ADMIN_USER = "admin";
+const ADMIN_PASS = "admin";
+
+const GROUP_SIZE = 100;          // expected number of yatris
+const WALK_SPEED = 4.5;          // km/h, used for walking ETA
+const ACTIVE_MS  = 15 * 60 * 1000;
+
+/* ============================================================
+   2) ITINERARY — all 5 days, exact links & coordinates
+   km = approx. ROAD distance from the previous stop (OpenStreetMap routing)
+   ============================================================ */
+const ITINERARY = [
+  { day:1, title:"Day 1", sub:"Onnupuram ➔ Katpadi", stops:[
+    { type:"start",    icon:"🚩", place:"Anjaneyar Temple", area:"Onnupuram", km:0,
+      note:"Yatra starting point — 0 km.",
+      url:"https://maps.app.goo.gl/rutDTxqprFwTGANv6?g_st=iw", lat:12.7206639, lng:79.1797020 },
+    { type:"breakfast",icon:"☕", place:"Toll plaza", area:"Kannamangalam", km:8.0,
+      url:"https://maps.app.goo.gl/ZZSSq57ujxMovmwZ9?g_st=iw", lat:12.7696168, lng:79.1501433 },
+    { type:"lunch",    icon:"🍛", place:"Government school", area:"Bagayam", km:12.0,
+      url:"https://maps.app.goo.gl/MhCpSmV35Qaeupwr6?g_st=iw", lat:12.8690244, lng:79.1331391 },
+    { type:"dinner",   icon:"🛏️", place:"Captain Mahal", area:"Katpadi", km:16.2,
+      url:"https://maps.app.goo.gl/Qj2Ku9qToLhecsd27?g_st=iw", lat:12.9847231, lng:79.1353097 }
+  ]},
+  { day:2, title:"Day 2", sub:"Katpadi ➔ Chittoor", stops:[
+    { type:"start",    icon:"🚩", place:"Captain Mahal", area:"Katpadi", km:0,
+      url:"https://maps.app.goo.gl/Qj2Ku9qToLhecsd27?g_st=iw", lat:12.9847231, lng:79.1353097 },
+    { type:"breakfast",icon:"☕", place:"Ego Fashions shop", area:"Gudipala", km:12.9,
+      url:"https://maps.google.com/?q=13.094948,79.131187", lat:13.094948, lng:79.131187 },
+    { type:"lunch",    icon:"🍛", place:"Ganga Sagaram", area:"Chittoor", km:8.6,
+      url:"https://maps.google.com/?q=13.163038,79.103622", lat:13.163038, lng:79.103622 },
+    { type:"dinner",   icon:"🛏️", place:"SGM Kalyana Mandapam", area:"Chittoor", km:10.9,
+      url:"https://maps.app.goo.gl/TiuMn292YP41sthDA?g_st=iw", lat:13.2462560, lng:79.1145630 }
+  ]},
+  { day:3, title:"Day 3", sub:"Chittoor ➔ Pakala", stops:[
+    { type:"start",    icon:"🚩", place:"SGM Kalyana Mandapam", area:"Chittoor", km:0,
+      url:"https://maps.app.goo.gl/TiuMn292YP41sthDA?g_st=iw", lat:13.2462560, lng:79.1145630 },
+    { type:"breakfast",icon:"☕", place:"MAA Hyderabad House", area:"Puthalapattu", km:14.9,
+      url:"https://maps.google.com/?q=13.352772,79.086906", lat:13.352772, lng:79.086906 },
+    { type:"lunch",    icon:"🍛", place:"Pothuraju Swamy Temple", area:"Karinipalle", km:10.2,
+      url:"https://maps.google.com/?q=13.415727,79.114861", lat:13.415727, lng:79.114861 },
+    { type:"dinner",   icon:"🛏️", place:"Sri Lakshmi Venkateswara Mahal", area:"Pakala", km:6.5,
+      url:"https://maps.google.com/?q=13.453794,79.158508", lat:13.453794, lng:79.158508 }
+  ]},
+  { day:4, title:"Day 4", sub:"Pakala ➔ Keezh Tirupati", stops:[
+    { type:"start",    icon:"🚩", place:"Sri Lakshmi Venkateswara Mahal", area:"Pakala", km:0,
+      url:"https://maps.google.com/?q=13.453794,79.158508", lat:13.453794, lng:79.158508 },
+    { type:"breakfast",icon:"☕", place:"Sri Gundalamma Temple", area:"Mungilipattukothapalle", km:16.4,
+      url:"https://maps.google.com/?q=13.561960,79.254272", lat:13.561960, lng:79.254272 },
+    { type:"lunch",    icon:"🍛", place:"Sri Malleswaraswamy Puttalamma Temple", area:"Chandragiri", km:8.6,
+      url:"https://maps.google.com/?q=13.592435,79.316833", lat:13.592435, lng:79.316833 },
+    { type:"dinner",   icon:"🛏️", place:"Sri Kalyana Venkateswaraswamy", area:"Keezh Tirupati", km:2.5,
+      url:"https://maps.app.goo.gl/AU9DYJc9gCkEaBXF6", lat:13.6109542, lng:79.3279577 }
+  ]},
+  { day:5, title:"Day 5", sub:"Keezh Tirupati ➔ Tirumala Darshanam", stops:[
+    { type:"start",     icon:"🚩", place:"Sri Kalyana Venkateswaraswamy", area:"Keezh Tirupati", km:0,
+      note:"Start at 5:00 AM sharp.",
+      url:"https://maps.app.goo.gl/AU9DYJc9gCkEaBXF6", lat:13.6109542, lng:79.3279577 },
+    { type:"darshanam", icon:"🛕", place:"Swamy Venkateshwara Temple", area:"Tirumala", km:23.9,
+      note:"Final destination — Darshanam. 🙏 Distance is by the ghat road; about 12.5 km of it is Keezh Tirupati ➔ Alipiri, then the climb to Tirumala.",
+      url:"https://maps.app.goo.gl/PhRtNswdgkGyJxHUA", lat:13.6832597, lng:79.3472794 }
+  ]}
+];
+
+const BADGE = {
+  start:    { label:"Start",      cls:"b-start" },
+  breakfast:{ label:"Breakfast",  cls:"b-breakfast" },
+  lunch:    { label:"Lunch",      cls:"b-lunch" },
+  dinner:   { label:"Night Stay", cls:"b-dinner" },
+  darshanam:{ label:"Darshanam",  cls:"b-darshanam" }
+};
+
+/* ---------- derived distance data ---------- */
+const dayKm = d => d.stops.reduce((t,s)=>t+(s.km||0),0);
+const TOTAL_KM = ITINERARY.reduce((t,d)=>t+dayKm(d),0);
+(function cumulative(){ let c=0; ITINERARY.forEach(d=>d.stops.forEach(s=>{ c+=(s.km||0); s.cum=c; })); })();
+const ALL_STOPS  = ITINERARY.flatMap(d=>d.stops.map(s=>Object.assign({day:d.day},s)));
+const ROUTE_LINE = ALL_STOPS.filter((s,i,a)=>i===0||s.lat!==a[i-1].lat||s.lng!==a[i-1].lng)
+                            .map(s=>[s.lat,s.lng]);
+
+const fmt = n => (Math.round(n*10)/10).toFixed(1);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $   = s => document.querySelector(s);
+
+function eta(km){ const m=Math.round(km/WALK_SPEED*60);
+  return m<60 ? m+"m" : Math.floor(m/60)+"h "+(m%60)+"m"; }
+function haversine(a,b,c,d){
+  const R=6371,p=Math.PI/180,dLat=(c-a)*p,dLng=(d-b)*p;
+  const x=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a*p)*Math.cos(c*p)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+function progressKm(lat,lng){
+  let best=null,bd=Infinity;
+  ALL_STOPS.forEach(s=>{ const d=haversine(lat,lng,s.lat,s.lng); if(d<bd){bd=d;best=s;} });
+  return best?best.cum:0;
+}
+function ago(ts){
+  if(!ts) return "never";
+  const m=Math.max(0,Math.round((Date.now()-ts)/60000));
+  if(m<1) return "just now";
+  if(m===1) return "1 min ago";
+  if(m<60) return m+" mins ago";
+  const h=Math.floor(m/60); return h+(h===1?" hr ago":" hrs ago");
+}
+
+/* ============================================================
+   3) PWA manifest (data URL)
+   ============================================================ */
+(function manifest(){
+  const icon="data:image/svg+xml,"+encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>"+
+    "<rect width='512' height='512' rx='110' fill='#0F5257'/>"+
+    "<text x='256' y='352' font-size='280' text-anchor='middle' fill='#D4AF37'>\u{1F549}</text></svg>");
+  const m={name:"Onnupuram ➔ Tirumala Padayatra",short_name:"Padayatra",
+    description:"5-Day Padayatra roadmap and live group tracker.",
+    start_url:".",scope:".",display:"standalone",orientation:"portrait",
+    background_color:"#FAF6EE",theme_color:"#0F5257",
+    icons:[{src:icon,sizes:"192x192",type:"image/svg+xml",purpose:"any maskable"},
+           {src:icon,sizes:"512x512",type:"image/svg+xml",purpose:"any maskable"}]};
+  const l=document.createElement("link"); l.rel="manifest";
+  l.href="data:application/manifest+json;charset=utf-8,"+encodeURIComponent(JSON.stringify(m));
+  document.head.appendChild(l);
+})();
+
+/* ============================================================
+   4) AUTH — one-time user login + admin session
+   ============================================================ */
+const LS={user:"yatra_user",share:"yatra_share",bcast:"yatra_bcast_local"};
+const SS={admin:"yatra_admin"};
+let ME = null;                 // {role,name,phone,userId}
+let isAdmin = sessionStorage.getItem(SS.admin)==="1";
+
+try{ ME = JSON.parse(localStorage.getItem(LS.user)||"null"); }catch(e){ ME=null; }
+
+function validPhone(p){ return /^[6-9][0-9]{9}$/.test(p); }
+
+function paintUser(){
+  if(!ME) return;
+  $("#uName").textContent  = ME.name;
+  $("#uPhone").textContent = "+91 " + ME.phone;
+  $("#uAv").textContent    = ME.name.charAt(0).toUpperCase();
+  $("#uTag").textContent   = isAdmin ? "ADMIN" : "YATRI";
+  $("#adminTrigger").classList.toggle("on", isAdmin);
+  $("#adminTrigger").textContent = isAdmin ? "👑 Panel" : "👑 Admin";
+  $("#tab-admin").classList.toggle("hidden", !isAdmin);
+  $("#bottomNav").classList.toggle("admin", isAdmin);
+}
+function openApp(){
+  $("#authGate").classList.add("hidden");
+  paintUser();
+  registerMember();
+  if(localStorage.getItem(LS.share)==="1"){
+    $("#shareToggle").checked=true;
+    if(!startSharing()) $("#shareToggle").checked=false;
+  }
+}
+$("#regBtn").addEventListener("click",()=>{
+  const name=$("#regName").value.trim();
+  const phone=$("#regPhone").value.replace(/\D/g,"");
+  const err=$("#regErr");
+  if(name.length<2){ err.textContent="Please enter your full name."; return; }
+  if(!validPhone(phone)){ err.textContent="Enter a valid 10-digit Indian mobile number."; return; }
+  err.textContent="";
+  ME={ role:"user", name:name.slice(0,40), phone:phone, userId:phone };
+  localStorage.setItem(LS.user,JSON.stringify(ME));
+  openApp();
+});
+$("#regPhone").addEventListener("input",e=>{ e.target.value=e.target.value.replace(/\D/g,"").slice(0,10); });
+
+/* ---- admin login ---- */
+$("#adminTrigger").addEventListener("click",()=>{
+  if(isAdmin){ showView("admin"); return; }
+  $("#admErr").textContent=""; $("#admUser").value=""; $("#admPass").value="";
+  $("#adminModal").classList.remove("hidden");
+});
+$("#admCancel").addEventListener("click",()=>$("#adminModal").classList.add("hidden"));
+$("#admLogin").addEventListener("click",()=>{
+  if($("#admUser").value.trim()===ADMIN_USER && $("#admPass").value===ADMIN_PASS){
+    isAdmin=true; sessionStorage.setItem(SS.admin,"1");
+    $("#adminModal").classList.add("hidden");
+    paintUser(); renderAdmin(); showView("admin");
+  } else {
+    $("#admErr").textContent="Wrong username or password.";
+  }
+});
+$("#admPass").addEventListener("keydown",e=>{ if(e.key==="Enter") $("#admLogin").click(); });
+$("#admLogout").addEventListener("click",()=>{
+  isAdmin=false; sessionStorage.removeItem(SS.admin);
+  paintUser(); showView("roadmap");
+});
+
+/* ============================================================
+   5) FIREBASE INIT (+ demo fallback)
+   ============================================================ */
+const isPlaceholder = Object.values(firebaseConfig).some(v=>String(v).indexOf("PASTE_YOUR")>=0);
+let db=null, membersRef=null, bcastRef=null, firebaseOK=false, demoMode=false;
+const members={};   // phone -> {name,phone,lat,lng,updatedAt,isSharing,demo}
+
+function banner(html,cls){
+  const el=$("#fbBanner"); el.className="banner "+(cls||""); el.innerHTML=html; el.classList.remove("hidden");
+}
+if(isPlaceholder){
+  demoMode=true;
+  banner("<b>🧪 Demo mode — Firebase keys not added yet</b>"+
+    "Walkers shown on the radar, map and admin directory are <b>simulated sample data</b>, not real people "+
+    "(their call buttons are disabled). Your own GPS pin is real. To go live, replace the "+
+    "<code>firebaseConfig</code> placeholder values at the top of the <code>&lt;script&gt;</code> tag "+
+    "with keys from <b>Firebase Console ➔ Project settings ➔ Your apps</b>.","demo");
+} else {
+  try{
+    firebase.initializeApp(firebaseConfig);
+    db=firebase.database();
+    membersRef=db.ref("yatra_members");
+    bcastRef=db.ref("yatra_broadcast");
+    firebaseOK=true;
+  }catch(e){
+    demoMode=true;
+    banner("<b>⚠️ Firebase could not start</b>"+esc(e.message)+
+           "<br>Running in demo mode. Your own GPS pin still works.","err");
+  }
+}
+function seedDemo(){
+  for(let i=0;i<94;i++){
+    const t=Math.random();
+    const idx=Math.min(ROUTE_LINE.length-2,Math.floor(t*(ROUTE_LINE.length-1)));
+    const f=t*(ROUTE_LINE.length-1)-idx;
+    const a=ROUTE_LINE[idx], b=ROUTE_LINE[idx+1];
+    const key="demo_"+i;
+    members[key]={
+      name:"Yatri "+(i+1)+" (demo)",
+      phone:"DEMO-"+String(1000+i),
+      lat:a[0]+(b[0]-a[0])*f+(Math.random()-.5)*0.004,
+      lng:a[1]+(b[1]-a[1])*f+(Math.random()-.5)*0.004,
+      updatedAt:Date.now()-Math.floor(Math.random()*9*60000),
+      isSharing:true, demo:true
+    };
+  }
+}
+
+/* ---- write / update my record under yatra_members/{phone} ---- */
+function registerMember(){
+  if(!ME) return;
+  if(!firebaseOK){
+    members[ME.phone]=Object.assign(members[ME.phone]||{},
+      {name:ME.name,phone:ME.phone,isSharing:sharing,updatedAt:Date.now()});
+    refreshCounts(); renderAdmin(); return;
+  }
+  membersRef.child(ME.phone).update({
+    name:ME.name, phone:ME.phone, isSharing:sharing,
+    updatedAt:firebase.database.ServerValue.TIMESTAMP
+  }).catch(e=>banner("<b>⚠️ Could not save your profile</b>"+esc(e.message)+
+    "<br>Check that your database rules allow writes to <code>yatra_members/</code>.","err"));
+  membersRef.child(ME.phone).child("isSharing").onDisconnect().set(false);
+}
+
+/* ============================================================
+   6) LEAFLET MAP
+   ============================================================ */
+let map=null,mapReady=false,myMarker=null,accCircle=null;
+const markers={};
+
+function pinIcon(kind,txt){
+  return L.divIcon({className:"",
+    html:'<div class="pin pin-'+kind+'"><i>'+esc(txt)+'</i></div>',
+    iconSize:[28,28],iconAnchor:[14,28],popupAnchor:[0,-26]});
+}
+function initMap(){
+  if(mapReady) return; mapReady=true;
+  map=L.map("map",{zoomControl:true}).setView([13.2,79.2],9);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+  L.polyline(ROUTE_LINE,{color:"#C59B27",weight:4,opacity:.85,dashArray:"9 7"}).addTo(map);
+  ITINERARY.forEach(d=>d.stops.forEach(s=>{
+    L.marker([s.lat,s.lng],{icon:pinIcon("stop",String(d.day))}).addTo(map)
+     .bindPopup("<b>"+esc(s.place)+"</b><br>"+esc(s.area)+
+       "<br>Day "+d.day+" · "+BADGE[s.type].label+
+       "<br>📏 "+(s.km?fmt(s.km)+" km from previous · ":"")+fmt(s.cum)+" km from Onnupuram"+
+       "<br>🎯 "+fmt(TOTAL_KM-s.cum)+" km left to Tirumala"+
+       '<br><a href="'+s.url+'" target="_blank" rel="noopener">Open in Google Maps</a>');
+  }));
+  map.fitBounds(L.latLngBounds(ROUTE_LINE).pad(0.12));
+  Object.keys(members).forEach(drawMember);
+  if(lastPos) drawMe(lastPos.lat,lastPos.lng);
+  if(firebaseOK) listen();
+}
+function drawMember(key){
+  const m=members[key];
+  if(!map||!m||typeof m.lat!=="number"||typeof m.lng!=="number") return;
+  if(ME && key===ME.phone) return;                    // my own pin is drawn separately
+  const letter=(m.name||"?").charAt(0).toUpperCase();
+  if(!markers[key]) markers[key]=L.marker([m.lat,m.lng],{icon:pinIcon("other",letter)}).addTo(map);
+  else markers[key].setLatLng([m.lat,m.lng]).setIcon(pinIcon("other",letter));
+  const call = m.demo ? "<i>demo walker — no number</i>"
+    : '<a href="tel:+91'+esc(m.phone)+'">📞 +91 '+esc(m.phone)+'</a>';
+  markers[key].bindPopup("<b>"+esc(m.name||"Yatri")+"</b><br>"+call+
+    "<br>"+fmt(progressKm(m.lat,m.lng))+" km along the route"+
+    "<br>Last updated "+ago(m.updatedAt));
+}
+function removeMember(key){
+  if(markers[key]&&map) map.removeLayer(markers[key]);
+  delete markers[key]; delete members[key];
+}
+function locateMember(key){
+  const m=members[key];
+  if(!m||typeof m.lat!=="number"){ alert("No GPS location for this walker yet."); return; }
+  showView("live");
+  setTimeout(()=>{
+    initMap();
+    map.invalidateSize();
+    map.setView([m.lat,m.lng],15);
+    if(markers[key]) markers[key].openPopup();
+  },250);
+}
+$("#btnRecenter").addEventListener("click",()=>{
+  if(lastPos&&map) map.setView([lastPos.lat,lastPos.lng],15);
+  else alert("No GPS fix yet. Turn on “Share My Live Location” and allow location access.");
+});
+
+/* ============================================================
+   7) GPS WATCH + SYNC
+   ============================================================ */
+let watchId=null, sharing=false, lastPos=null;
+function setGps(t){ $("#gpsStat").textContent=t; $("#liveStatus").textContent=t; }
+
+function drawMe(lat,lng,acc){
+  if(!map||!ME) return;
+  const letter=ME.name.charAt(0).toUpperCase();
+  if(!myMarker){
+    myMarker=L.marker([lat,lng],{icon:pinIcon("me",letter),zIndexOffset:1000}).addTo(map);
+    map.setView([lat,lng],14);
+  } else myMarker.setLatLng([lat,lng]).setIcon(pinIcon("me",letter));
+  myMarker.bindPopup("<b>"+esc(ME.name)+" (You)</b><br>+91 "+esc(ME.phone)+
+    "<br>"+fmt(progressKm(lat,lng))+" km along the route<br>Last updated just now");
+  if(acc){
+    if(!accCircle) accCircle=L.circle([lat,lng],{radius:acc,color:"#1D4ED8",weight:1,fillOpacity:.08}).addTo(map);
+    else accCircle.setLatLng([lat,lng]).setRadius(acc);
+  }
+}
+function push(pos){
+  if(!ME||!pos) return;
+  if(!firebaseOK){
+    members[ME.phone]={name:ME.name,phone:ME.phone,lat:pos.lat,lng:pos.lng,
+                       updatedAt:Date.now(),isSharing:sharing};
+    return;
+  }
+  membersRef.child(ME.phone).update({
+    name:ME.name, phone:ME.phone, lat:pos.lat, lng:pos.lng, isSharing:true,
+    updatedAt:firebase.database.ServerValue.TIMESTAMP
+  }).catch(e=>banner("<b>⚠️ Could not save location</b>"+esc(e.message),"err"));
+}
+function startSharing(){
+  if(!navigator.geolocation){ alert("Geolocation is not supported on this browser."); return false; }
+  watchId=navigator.geolocation.watchPosition(
+    p=>{
+      lastPos={lat:p.coords.latitude,lng:p.coords.longitude};
+      if(mapReady) drawMe(lastPos.lat,lastPos.lng,p.coords.accuracy);
+      push(lastPos);
+      setGps("ON — sharing live · ±"+Math.round(p.coords.accuracy)+" m");
+      renderHero(); refreshCounts(); renderAdmin();
+    },
+    e=>{
+      setGps("GPS error: "+e.message);
+      if(e.code===1) alert("Location permission denied. Enable location access for this site.\n\nNote: browsers only allow GPS over https:// or localhost.");
+    },
+    {enableHighAccuracy:true,maximumAge:10000,timeout:20000}
+  );
+  sharing=true; setGps("ON — starting GPS…");
+  return true;
+}
+function stopSharing(){
+  if(watchId!==null){ navigator.geolocation.clearWatch(watchId); watchId=null; }
+  sharing=false; setGps("OFF — battery saver");
+  if(firebaseOK&&ME) membersRef.child(ME.phone).update({isSharing:false});
+  else if(ME&&members[ME.phone]) members[ME.phone].isSharing=false;
+}
+$("#shareToggle").addEventListener("change",e=>{
+  if(e.target.checked){ if(!startSharing()) e.target.checked=false; }
+  else stopSharing();
+  localStorage.setItem(LS.share, e.target.checked?"1":"0");
+});
+
+/* ============================================================
+   8) LIVE DATA LISTENERS
+   ============================================================ */
+function upsert(key,d){
+  if(!d) return;
+  members[key]=d;
+  if(ME && key===ME.phone) return;
+  drawMember(key);
+}
+function listen(){
+  membersRef.on("child_added",  s=>{ upsert(s.key,s.val()); refreshCounts(); renderAdmin(); });
+  membersRef.on("child_changed",s=>{ upsert(s.key,s.val()); refreshCounts(); renderAdmin(); });
+  membersRef.on("child_removed",s=>{ removeMember(s.key);  refreshCounts(); renderAdmin(); });
+  membersRef.on("value",()=>{},err=>
+    banner("<b>⚠️ Cannot read group locations</b>"+esc(err.message)+
+      "<br>Check that your database rules allow reads on <code>yatra_members/</code>.","err"));
+  bcastRef.on("value",s=>showBroadcast(s.val()),err=>console.warn("broadcast:",err.message));
+}
+
+/* ============================================================
+   9) BROADCAST
+   ============================================================ */
+function showBroadcast(b){
+  const bar=$("#bcastBar");
+  if(!b||!b.msg){ bar.classList.add("hidden"); $("#bcInput").value=""; return; }
+  $("#bcastMsg").textContent=b.msg;
+  $("#bcastTime").textContent="Posted "+ago(b.at)+(b.by?" · "+b.by:"");
+  $("#bcInput").value=b.msg;
+  bar.classList.remove("hidden");
+}
+function saveBroadcast(msg){
+  const payload = msg ? {msg:msg, at:Date.now(), by:"Admin"} : null;
+  if(firebaseOK){
+    bcastRef.set(payload).catch(e=>alert("Could not post: "+e.message));
+  } else {
+    localStorage.setItem(LS.bcast, JSON.stringify(payload));
+    showBroadcast(payload);
+  }
+}
+$("#bcSend").addEventListener("click",()=>{
+  const m=$("#bcInput").value.trim();
+  if(!m){ alert("Type an announcement first."); return; }
+  saveBroadcast(m.slice(0,220));
+  alert("Announcement posted to all walkers 📢");
+});
+$("#bcClear").addEventListener("click",()=>{ saveBroadcast(null); });
+
+/* ============================================================
+   10) COUNTS / RADAR
+   ============================================================ */
+function isOnline(m){
+  return !!m.isSharing && typeof m.lat==="number" && (Date.now()-(m.updatedAt||0))<ACTIVE_MS;
+}
+function refreshCounts(){
+  const keys=Object.keys(members);
+  const onlineKeys=keys.filter(k=>isOnline(members[k]));
+  let total=onlineKeys.length;
+  if(ME && lastPos && onlineKeys.indexOf(ME.phone)<0) total++;
+  total=Math.min(GROUP_SIZE,total);
+
+  $("#radarCount").textContent=total;
+  $("#mapCount").textContent=total;
+  const nb=$("#navBadge"); nb.textContent=total; nb.classList.toggle("hidden",total===0);
+
+  if(total>0){
+    const prog=onlineKeys.map(k=>progressKm(members[k].lat,members[k].lng));
+    if(lastPos) prog.push(progressKm(lastPos.lat,lastPos.lng));
+    const lo=Math.min.apply(null,prog), hi=Math.max.apply(null,prog);
+    $("#radarSpread").innerHTML="🏃 Front <b>"+fmt(hi)+" km</b><br>🐢 Tail <b>"+fmt(lo)+
+      " km</b><br>↔️ Spread <b>"+fmt(hi-lo)+" km</b>"+
+      (demoMode?'<br><span style="color:#0C4A6E">demo data</span>':"");
+  } else $("#radarSpread").textContent="Waiting for walkers…";
+}
+
+/* ============================================================
+   11) ADMIN DIRECTORY
+   ============================================================ */
+function renderAdmin(){
+  if(!isAdmin) return;
+  const q=$("#memSearch").value.trim().toLowerCase();
+  const keys=Object.keys(members);
+  const online=keys.filter(k=>isOnline(members[k])).length;
+  $("#aTotal").textContent=keys.length;
+  $("#aOnline").textContent=online;
+  $("#aOffline").textContent=keys.length-online;
+
+  const rows=keys
+    .filter(k=>{
+      if(!q) return true;
+      const m=members[k];
+      return (m.name||"").toLowerCase().indexOf(q)>=0 || String(m.phone||k).indexOf(q)>=0;
+    })
+    .sort((a,b)=>(isOnline(members[b])?1:0)-(isOnline(members[a])?1:0) ||
+                 (members[b].updatedAt||0)-(members[a].updatedAt||0))
+    .map(k=>{
+      const m=members[k], on=isOnline(m);
+      const phone=m.phone||k;
+      const call = m.demo
+        ? '<button class="iconbtn" disabled title="Demo walker">📞</button>'
+        : '<a class="iconbtn call" href="tel:+91'+esc(phone)+'" title="Call">📞</a>';
+      const loc = (typeof m.lat==="number")
+        ? '<button class="iconbtn loc" data-loc="'+esc(k)+'" title="Locate on map">🎯</button>'
+        : '<button class="iconbtn" disabled title="No GPS">🎯</button>';
+      return '<div class="mrowc">'+
+        '<div class="mav'+(on?" on":"")+'">'+esc((m.name||"?").charAt(0).toUpperCase())+'</div>'+
+        '<div class="minfo"><div class="mname">'+esc(m.name||"Yatri")+'</div>'+
+        '<div class="mmeta"><span class="dot '+(on?"on":"off")+'"></span>'+
+          (on?"Online":"Offline")+' · '+esc(m.demo?phone:"+91 "+phone)+' · '+ago(m.updatedAt)+'</div></div>'+
+        '<div class="macts">'+call+loc+'</div></div>';
+    });
+
+  $("#memberTable").innerHTML = rows.length
+    ? rows.join("")
+    : '<div class="muted">'+(keys.length?"No match for that search.":"No walkers registered yet.")+'</div>';
+
+  Array.prototype.forEach.call($("#memberTable").querySelectorAll("[data-loc]"),b=>{
+    b.addEventListener("click",()=>locateMember(b.getAttribute("data-loc")));
+  });
+}
+$("#memSearch").addEventListener("input",renderAdmin);
+
+/* ============================================================
+   12) ROADMAP RENDERING
+   ============================================================ */
+let currentDay="1";
+
+function dayStatus(day){
+  return day===5 ? {t:"Darshanam",c:"ds-dars"} : {t:"Planned",c:"ds-plan"};
+}
+function buildDayTiles(){
+  const strip=$("#dayStrip"); strip.innerHTML="";
+  ITINERARY.forEach(d=>{
+    const st=dayStatus(d.day);
+    const b=document.createElement("button");
+    b.className="dtile"; b.type="button"; b.setAttribute("role","tab");
+    b.setAttribute("aria-selected",String(currentDay===String(d.day)));
+    b.innerHTML='<div class="dd">Day '+d.day+'</div>'+
+                '<div class="dk">'+fmt(dayKm(d))+'<small> km</small></div>'+
+                '<div class="ds '+st.c+'">'+st.t+'</div>';
+    b.addEventListener("click",()=>{ currentDay=String(d.day); refreshRoadmap(); });
+    strip.appendChild(b);
+  });
+  $("#allDaysBtn").setAttribute("aria-selected",String(currentDay==="all"));
+}
+function legHTML(s){
+  if(!s.km) return "";
+  return '<div class="leg"><span class="legpill">🚶 '+fmt(s.km)+' km</span>'+
+         '<span class="legcum">'+fmt(s.cum)+' km from Onnupuram</span></div>';
+}
+function passHTML(s,day){
+  const b=BADGE[s.type];
+  return legHTML(s)+
+  '<div class="stop"><div class="bell">'+s.icon+'</div>'+
+    '<div class="pass">'+
+      '<div class="tear"></div><div class="notch t"></div><div class="notch b"></div>'+
+      '<div class="stub"><div class="sg">🛕</div><div class="sd">DAY '+day+'</div></div>'+
+      '<span class="badge '+b.cls+'">'+b.label+'</span>'+
+      '<p class="place">'+esc(s.place)+'</p>'+
+      '<p class="area">📌 '+esc(s.area)+'</p>'+
+      '<p class="kmline">📏 '+(s.km?fmt(s.km)+' km from previous · ':'')+
+        fmt(s.cum)+' km covered · '+fmt(TOTAL_KM-s.cum)+' km to Tirumala</p>'+
+      (s.note?'<div class="note">'+esc(s.note)+'</div>':'')+
+      '<a class="tealbtn" href="'+s.url+'" target="_blank" rel="noopener noreferrer">📍 View on Google Maps</a>'+
+    '</div></div>';
+}
+function dayBlockHTML(d){
+  return '<div class="sect" style="margin-top:14px">'+d.title+' · '+esc(d.sub)+
+         ' &nbsp;<span style="color:var(--gold)">'+fmt(dayKm(d))+' km</span></div>'+
+         '<div class="timeline"><div class="rope"></div>'+
+         d.stops.map(s=>passHTML(s,d.day)).join("")+'</div>';
+}
+function renderTimeline(){
+  const days=currentDay==="all"?ITINERARY:ITINERARY.filter(d=>String(d.day)===currentDay);
+  $("#timelineTitle").textContent = currentDay==="all"
+    ? "Temple Pass Route · All 5 Days · "+fmt(TOTAL_KM)+" km"
+    : "Temple Pass Route · Day "+currentDay;
+  $("#roadmap").innerHTML=days.map(dayBlockHTML).join("");
+}
+function pickNextStop(){
+  if(lastPos){
+    const p=progressKm(lastPos.lat,lastPos.lng);
+    const ahead=ALL_STOPS.filter(s=>s.cum>p+0.2);
+    if(ahead.length) return {stop:ahead[0],covered:p,live:true};
+  }
+  const days=currentDay==="all"?ITINERARY:ITINERARY.filter(d=>String(d.day)===currentDay);
+  const d=days[0]||ITINERARY[0];
+  return {stop:(d.stops.find(s=>s.km>0)||d.stops[0]), covered:d.stops[0].cum, live:false};
+}
+function renderHero(){
+  const r=pickNextStop(), gap=Math.max(0,r.stop.cum-r.covered);
+  $("#heroEyebrow").textContent = r.live ? "Next Stop • Live GPS"
+    : "Next Stop • "+(currentDay==="all"?"Day 1":"Day "+currentDay);
+  $("#heroPlace").textContent=r.stop.place;
+  $("#heroArea").textContent="📌 "+r.stop.area+" · "+BADGE[r.stop.type].label;
+  $("#heroKm").textContent=fmt(gap)+" km";
+  $("#heroEta").textContent=eta(gap);
+  $("#heroLeft").textContent=fmt(TOTAL_KM-r.covered)+" km";
+  $("#heroMaps").href=r.stop.url;
+  const pct=Math.min(100,r.covered/TOTAL_KM*100);
+  $("#progFill").style.width=pct.toFixed(1)+"%";
+  $("#progLeft").textContent=fmt(r.covered)+" km covered ("+Math.round(pct)+"%)";
+  $("#progRight").textContent="of "+fmt(TOTAL_KM)+" km";
+}
+function refreshRoadmap(){ buildDayTiles(); renderTimeline(); renderHero(); }
+$("#allDaysBtn").addEventListener("click",()=>{ currentDay="all"; refreshRoadmap(); });
+
+/* ============================================================
+   13) HYDRATION TIP (clock based)
+   ============================================================ */
+function renderHydration(){
+  const h=new Date().getHours();
+  let big,sub,pct;
+  if(h<5)       { big="Rest & recover";    sub="Sleep now — early start. Keep a filled bottle by your mat."; pct=20; }
+  else if(h<9)  { big="Drink 500ml water"; sub="Best walking window — cover distance before the sun climbs."; pct=35; }
+  else if(h<12) { big="Sip every 20 min";  sub="Heat rising. Keep the group tight; check feet at the next halt."; pct=55; }
+  else if(h<16) { big="Buttermilk + salt"; sub="Afternoon sun — slow down, use shade, take electrolytes."; pct=75; }
+  else if(h<20) { big="Drink 500ml water"; sub="Evening stretch. Use a torch or reflector before dusk."; pct=90; }
+  else          { big="Rehydrate & rest";  sub="Dry your feet, tape hot spots, refill bottles for tomorrow."; pct=100; }
+  $("#hydBig").textContent=big; $("#hydSub").textContent=sub; $("#hydBar").style.width=pct+"%";
+}
+
+/* ============================================================
+   14) VIEW SWITCHING
+   ============================================================ */
+function showView(which){
+  if(which==="admin" && !isAdmin) which="roadmap";
+  ["roadmap","live","admin"].forEach(v=>{
+    $("#view-"+v).classList.toggle("active",v===which);
+    $("#tab-"+v).setAttribute("aria-selected",String(v===which));
+  });
+  window.scrollTo({top:0,behavior:"smooth"});
+  if(which==="live"){ initMap(); setTimeout(()=>{ if(map) map.invalidateSize(); },120); }
+  if(which==="admin") renderAdmin();
+}
+$("#tab-roadmap").addEventListener("click",()=>showView("roadmap"));
+$("#tab-live").addEventListener("click",()=>showView("live"));
+$("#tab-admin").addEventListener("click",()=>showView("admin"));
+
+/* ============================================================
+   15) BOOT
+   ============================================================ */
+renderHydration();
+refreshRoadmap();
+if(demoMode){
+  seedDemo();
+  try{ showBroadcast(JSON.parse(localStorage.getItem(LS.bcast)||"null")); }catch(e){}
+}
+refreshCounts();
+setGps("OFF — battery saver");
+
+if(ME){ openApp(); }          // returning user — skip the login screen
+else  { $("#authGate").classList.remove("hidden"); }
+
+setInterval(()=>{ refreshCounts(); renderHydration(); renderAdmin(); },30000);
+window.addEventListener("resize",()=>{ if(map) map.invalidateSize(); });
+</script>
+</body>
+</html>
