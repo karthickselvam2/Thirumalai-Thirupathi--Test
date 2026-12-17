@@ -262,6 +262,15 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 10px)}
 .annabtn{display:block;margin-top:10px;padding:10px;border-radius:11px;text-align:center;text-decoration:none;
   background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#3A2B05;font-size:12.5px;font-weight:900}
 .annabtns{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:9px}
+.annastatus{margin-top:9px;padding:8px 10px;border-radius:10px;font-size:11.5px;font-weight:700;
+  background:#EEF2F7;color:var(--ink-soft);line-height:1.45}
+.annastatus.live{background:var(--gold-soft);color:#7A5A08;border:1px solid var(--gold)}
+.annastatus.ready{background:#DCFCE7;color:#14532D;border:1px solid #86EFAC}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);z-index:2100;
+  background:var(--teal-ink);color:#fff;font-size:12.5px;font-weight:800;padding:11px 16px;
+  border-radius:999px;border:1px solid var(--gold);box-shadow:0 6px 20px rgba(10,59,63,.4);
+  opacity:0;visibility:hidden;transition:opacity .2s ease,transform .2s ease;max-width:88%;text-align:center}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
 .annabtns .btn{width:100%}
 
 /* ---------- Support / medical van ---------- */
@@ -578,6 +587,7 @@ footer{text-align:center;color:var(--ink-soft);font-size:10.5px;padding:4px 16px
 </div>
 
 <div class="scrim" id="scrim"></div>
+<div class="toast" id="toast"></div>
 
 <aside class="drawer" id="drawer" aria-hidden="true">
   <div class="dhead">
@@ -805,6 +815,7 @@ footer{text-align:center;color:var(--ink-soft);font-size:10.5px;padding:4px 16px
             <button class="btn" data-anna="60" type="button">+60 min</button>
             <button class="btn teal" data-anna="0" type="button" data-i18n="foodReadyNow">🍛 Food Ready Now</button>
           </div>
+          <div class="annastatus" id="annaAdminStatus" data-i18n="annaStatusNone">No meal announced right now.</div>
           <button class="btn wide" id="annaClear" type="button" data-i18n="annaClearBtn">Clear meal announcement</button>
         </div>
 
@@ -902,6 +913,8 @@ const STR = {
   bcHelp:"Shows instantly as a banner on every walker's screen.",
   postAnn:"📣 Post Announcement", clearAnn:"Clear Announcement",
   annaControl:"Annadhanam Control",
+  annaStatusNone:"No meal announced right now.", annaPosted:"Sent to all walkers ✓",
+  annaCleared:"Meal announcement cleared", annaLive:"LIVE ON EVERY DASHBOARD",
   annaHelp:"Announce the next meal halt and a live countdown appears on every walker's dashboard.",
   annaPlacePh:"Meal halt (e.g. Bagayam Government Higher Secondary School)",
   foodReadyNow:"🍛 Food Ready Now", annaClearBtn:"Clear meal announcement",
@@ -955,6 +968,8 @@ const STR = {
   bcHelp:"அனைவரின் திரையிலும் உடனடியாகத் தோன்றும்.",
   postAnn:"📣 அறிவிப்பை வெளியிடு", clearAnn:"அறிவிப்பை நீக்கு",
   annaControl:"அன்னதானக் கட்டுப்பாடு",
+  annaStatusNone:"இப்போது உணவு அறிவிப்பு இல்லை.", annaPosted:"அனைவருக்கும் அனுப்பப்பட்டது ✓",
+  annaCleared:"உணவு அறிவிப்பு நீக்கப்பட்டது", annaLive:"அனைவரின் திரையிலும் நேரடி",
   annaHelp:"அடுத்த உணவு நிறுத்தத்தை அறிவியுங்கள் — அனைவரின் முகப்பிலும் நேர எண்ணிக்கை தோன்றும்.",
   annaPlacePh:"உணவு நிறுத்தம் (எ.கா. பாகாயம் அரசு மேல்நிலைப் பள்ளி)",
   foodReadyNow:"🍛 உணவு இப்போது தயார்", annaClearBtn:"உணவு அறிவிப்பை நீக்கு",
@@ -1597,15 +1612,32 @@ function setAnna(minutes){
   const payload = { place:$("#annaPlace").value.trim().slice(0,60), at: Date.now()+minutes*60000 };
   if(firebaseOK) db.ref("yatra_annadhanam").set(payload).catch(e=>alert(e.message));
   else { localStorage.setItem("yatra_anna_local",JSON.stringify(payload)); showAnna(payload); }
+  toast(minutes===0 ? T("foodReady")+" "+T("annaPosted") : T("annaIn")+" "+minutes+"m · "+T("annaPosted"));
+  renderAnna();
 }
 function clearAnna(){
   if(firebaseOK) db.ref("yatra_annadhanam").set(null);
   else { localStorage.removeItem("yatra_anna_local"); showAnna(null); }
+  toast(T("annaCleared"));
+  renderAnna();
+}
+let toastTimer=null;
+function toast(msg){
+  const t=$("#toast"); if(!t) return;
+  t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("show"),2600);
 }
 function showAnna(a){ ANNA=a||null; renderAnna(); }
+function setAnnaAdminStatus(cls,txt){
+  const el=$("#annaAdminStatus"); if(!el) return;
+  el.className="annastatus"+(cls?" "+cls:"");
+  el.textContent=txt;
+}
 function renderAnna(){
   const card=$("#annaCard"); if(!card) return;
   if(!ANNA || !ANNA.at){
+    setAnnaAdminStatus("", T("annaStatusNone"));
     card.classList.remove("ready");
     $("#annaIcon").textContent="🍛";
     $("#annaState").textContent=T("annaWaiting");
@@ -1621,6 +1653,7 @@ function renderAnna(){
     $("#annaState").textContent=T("annaReady");
     $("#annaBig").textContent=T("foodReady");
     $("#annaSub").textContent=place||T("annadhanam");
+    setAnnaAdminStatus("ready", T("foodReady")+" · "+T("annaLive")+(place?" · "+place:""));
   } else {
     card.classList.remove("ready");
     $("#annaIcon").textContent="⏳";
@@ -1630,8 +1663,10 @@ function renderAnna(){
       ? Math.floor(mins/60)+"h "+(mins%60)+"m"
       : mins+"m "+(secs<10?"0":"")+secs+"s");
     const t=new Date(ANNA.at);
-    $("#annaSub").textContent=(place?place+" · ":"")+T("annaAt")+" "+
-      ("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2);
+    const hhmm=("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2);
+    $("#annaSub").textContent=(place?place+" · ":"")+T("annaAt")+" "+hhmm;
+    setAnnaAdminStatus("live", "⏳ "+$("#annaBig").textContent+" · "+T("annaAt")+" "+hhmm+
+      " · "+T("annaLive"));
   }
   const lp=place.toLowerCase();
   const stop=ALL_STOPS.filter(x=>lp && (lp.indexOf(x.place.toLowerCase())>=0 || lp.indexOf(x.area.toLowerCase())>=0))[0];
