@@ -206,10 +206,10 @@ main{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px)}
   padding:12px 11px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
 .tile h3{margin:0 0 7px;font-size:10.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;
   color:var(--teal);display:flex;align-items:center;gap:5px}
-.radar{position:relative;width:84px;height:84px;margin:2px auto 6px}
+.radar{position:relative;width:96px;height:96px;margin:2px auto 6px}
 .radar .ring{position:absolute;inset:0;border:1.5px solid rgba(15,82,87,.22);border-radius:50%}
-.radar .ring.r2{inset:15px;opacity:.8}
-.radar .ring.r3{inset:29px;opacity:.6}
+.radar .ring.r2{inset:17px;opacity:.8}
+.radar .ring.r3{inset:33px;opacity:.6}
 .radar .sweep{position:absolute;inset:0;border-radius:50%;
   background:conic-gradient(from 0deg, rgba(21,105,111,.42) 0deg, rgba(21,105,111,0) 72deg, rgba(21,105,111,0) 360deg);
   animation:spin 3.4s linear infinite}
@@ -219,10 +219,20 @@ main{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px)}
   animation:pulse 1.9s ease-out infinite}
 @keyframes pulse{70%{box-shadow:0 0 0 21px rgba(212,175,55,0)}100%{box-shadow:0 0 0 0 rgba(212,175,55,0)}}
 .radar .cnt{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
-.radar .cnt b{font-size:19px;font-weight:900;color:var(--teal);line-height:1}
-.radar .cnt i{font-style:normal;font-size:8.5px;font-weight:800;color:var(--ink-soft)}
+.radar .cnt b{font-size:16px;font-weight:900;color:var(--teal);line-height:1.1;letter-spacing:-.2px}
+.radar .cnt i{font-style:normal;font-size:7.5px;font-weight:800;color:var(--ink-soft);letter-spacing:.2px}
 .spread{font-size:10.5px;color:var(--ink-soft);line-height:1.5}
 .spread b{color:var(--ink);font-weight:800}
+/* radar ON/OFF state — driven by the user's own GPS sharing toggle */
+.rstate{margin-left:auto;font-size:8.5px;font-weight:900;letter-spacing:.5px;border-radius:999px;
+  padding:2px 6px;background:#E5E7EB;color:#6B7280}
+.rstate.on{background:#DCFCE7;color:var(--ok)}
+#radarTile.off{background:#F7F4EC}
+#radarTile.off .radar .ring{border-color:rgba(107,114,128,.2)}
+#radarTile.off .radar .sweep{animation:none;opacity:0}
+#radarTile.off .radar .pulse{animation:none;background:#B6B0A3;box-shadow:none}
+#radarTile.off .radar .cnt b{color:#9CA3AF;font-size:15px}
+#radarTile.off .radar .cnt i{color:#9CA3AF}
 .gpsrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .gpslbl{font-size:12px;font-weight:900;color:var(--teal-ink);line-height:1.25}
 .gpsstat{font-size:10.5px;color:var(--ink-soft);margin-top:3px;line-height:1.4}
@@ -233,6 +243,31 @@ main{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px)}
   border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .switch input:checked + .slider{background:var(--ok)}
 .switch input:checked + .slider::before{transform:translateX(22px)}
+/* ---------- Walking weather card ---------- */
+.wxcard{margin-top:10px;background:linear-gradient(135deg,#0F5257,#0A3B3F);color:#fff;
+  border:1px solid var(--gold);border-radius:var(--r-md);padding:13px;box-shadow:var(--shadow-md);
+  position:relative;overflow:hidden}
+.wxcard::after{content:"";position:absolute;inset:0;background-image:
+  radial-gradient(circle, rgba(212,175,55,.14) 1.3px, transparent 1.4px);background-size:15px 15px;
+  pointer-events:none}
+.wxhead{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.7px;
+  text-transform:uppercase;color:var(--gold-2);position:relative}
+.wxwhere{margin-left:auto;font-size:9.5px;font-weight:700;color:#9FD2CF;text-transform:none;
+  letter-spacing:0;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wxmain{display:flex;align-items:center;gap:12px;margin-top:9px;position:relative}
+.wxicon{font-size:34px;line-height:1;flex:0 0 auto}
+.wxtemp{font-size:30px;font-weight:900;line-height:1}
+.wxtemp sup{font-size:14px;font-weight:800;vertical-align:super}
+.wxdesc{font-size:12px;font-weight:700;color:#CFE6E4;margin-top:2px}
+.wxgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:11px;position:relative}
+.wxgrid div{background:rgba(255,255,255,.1);border-radius:9px;padding:6px 3px;text-align:center}
+.wxgrid b{display:block;font-size:12.5px;font-weight:900;color:#fff;line-height:1.2}
+.wxgrid span{font-size:8px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:#9FD2CF}
+.wxadvice{margin-top:10px;background:rgba(212,175,55,.16);border:1px solid rgba(212,175,55,.45);
+  border-radius:10px;padding:7px 10px;font-size:11.3px;line-height:1.45;color:#FBE9BC;position:relative}
+.wxadvice.hot{background:rgba(248,113,113,.18);border-color:rgba(248,113,113,.5);color:#FECACA}
+.wxadvice.rain{background:rgba(56,189,248,.18);border-color:rgba(56,189,248,.5);color:#BAE6FD}
+.wxsun{margin-top:8px;font-size:10px;color:#9FD2CF;display:flex;gap:12px;position:relative}
 .waterbar{height:7px;border-radius:999px;background:#E3EEF0;margin:9px 0 6px;overflow:hidden}
 .waterbar i{display:block;height:100%;background:linear-gradient(90deg,#38BDF8,var(--teal));border-radius:999px}
 .hydtip{font-size:10.5px;color:var(--ink-soft);line-height:1.4}
@@ -307,6 +342,7 @@ main{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px)}
 .b-breakfast{background:#FEF3C7;color:var(--warn)}
 .b-lunch{background:#DBEAFE;color:#1D4ED8}
 .b-dinner{background:#EDE9FE;color:#6D28D9}
+.b-climb{background:#CFFAFE;color:#0E7490}
 .b-darshanam{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#3A2B05}
 .place{font-size:15px;font-weight:900;margin:0;line-height:1.3;position:relative}
 .area{font-size:12px;color:var(--ink-soft);margin:1px 0 0;position:relative}
@@ -409,7 +445,7 @@ footer{text-align:center;color:var(--ink-soft);font-size:10.5px;padding:4px 16px
   <div class="authcard">
     <div class="authom">🕉️</div>
     <h1>Join the Padayatra</h1>
-    <div class="sub">Onnupuram ➔ Tirumala · 5 Days · 151.6 km</div>
+    <div class="sub" id="authSub">Onnupuram ➔ Tirumala · 5 Days</div>
 
     <label for="regName">Full Name</label>
     <input type="text" id="regName" placeholder="Your full name" maxlength="40" autocomplete="name">
@@ -490,12 +526,12 @@ footer{text-align:center;color:var(--ink-soft);font-size:10.5px;padding:4px 16px
         </div>
 
         <div class="bento2">
-          <div class="tile">
-            <h3>📡 Live Group Radar</h3>
-            <div class="radar">
+          <div class="tile" id="radarTile">
+            <h3>📡 Group Radar <span class="rstate" id="radarState">OFF</span></h3>
+            <div class="radar" id="radarWidget">
               <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
               <div class="sweep"></div><div class="pulse"></div>
-              <div class="cnt"><div><b id="radarCount">0</b><br><i>/ 100 ACTIVE</i></div></div>
+              <div class="cnt"><div><b id="radarCount">0</b><br><i id="radarUnit">/ 150 ACTIVE</i></div></div>
             </div>
             <div class="spread" id="radarSpread">Waiting for walkers…</div>
           </div>
@@ -516,6 +552,27 @@ footer{text-align:center;color:var(--ink-soft);font-size:10.5px;padding:4px 16px
           </div>
         </div>
 
+        <!-- Walking weather -->
+        <div class="wxcard" id="wxCard">
+          <div class="wxhead">🌤️ Walking Weather <span class="wxwhere" id="wxWhere">loading…</span></div>
+          <div class="wxmain">
+            <div class="wxicon" id="wxIcon">⏳</div>
+            <div>
+              <div class="wxtemp" id="wxTemp">--<sup>°C</sup></div>
+              <div class="wxdesc" id="wxDesc">Fetching conditions…</div>
+            </div>
+          </div>
+          <div class="wxgrid">
+            <div><b id="wxFeels">--°</b><span>Feels</span></div>
+            <div><b id="wxHum">--%</b><span>Humidity</span></div>
+            <div><b id="wxWind">--</b><span>Wind</span></div>
+            <div><b id="wxRain">--%</b><span>Rain</span></div>
+          </div>
+          <div class="wxadvice" id="wxAdvice">Checking walking conditions…</div>
+          <div class="wxsun"><span id="wxSunrise">🌅 --:--</span><span id="wxSunset">🌇 --:--</span>
+            <span id="wxHiLo" style="margin-left:auto"></span></div>
+        </div>
+
         <div class="sect">Yatra Days</div>
         <div class="daystrip" id="dayStrip" role="tablist"></div>
         <button class="alldays" id="allDaysBtn" type="button" aria-selected="false">🛕 View All 5 Days Together</button>
@@ -533,7 +590,7 @@ footer{text-align:center;color:var(--ink-soft);font-size:10.5px;padding:4px 16px
         <div class="panel">
           <div class="row">
             <div>
-              <div style="font-size:13.5px;font-weight:900">🟢 <span id="mapCount">0</span> / 100 active walkers</div>
+              <div style="font-size:13.5px;font-weight:900">🟢 <span id="mapCount">0</span> / <span id="mapTotal">150</span> active walkers</div>
               <div class="muted" id="liveStatus">Location sharing is off</div>
             </div>
             <button class="btn teal" id="btnRecenter" type="button">Center on me</button>
@@ -548,7 +605,7 @@ footer{text-align:center;color:var(--ink-soft);font-size:10.5px;padding:4px 16px
             <span>Active = updated in last 15 min</span>
           </div>
         </div>
-        <footer>Total route ≈ 151.6 km. Stop pins are exact; the dashed line is a straight-hop overview, not the walking path.</footer>
+        <footer id="mapFooter">Stop pins are exact; the dashed line is a straight-hop overview, not the walking path.</footer>
       </div>
     </section>
 
@@ -622,7 +679,7 @@ const firebaseConfig = {
 const ADMIN_USER = "admin";
 const ADMIN_PASS = "admin";
 
-const GROUP_SIZE = 100;          // expected number of yatris
+const GROUP_SIZE = 150;          // expected number of yatris
 const WALK_SPEED = 4.5;          // km/h, used for walking ETA
 const ACTIVE_MS  = 15 * 60 * 1000;
 
@@ -637,7 +694,7 @@ const ITINERARY = [
       url:"https://maps.app.goo.gl/rutDTxqprFwTGANv6?g_st=iw", lat:12.7206639, lng:79.1797020 },
     { type:"breakfast",icon:"☕", place:"Toll plaza", area:"Kannamangalam", km:8.0,
       url:"https://maps.app.goo.gl/ZZSSq57ujxMovmwZ9?g_st=iw", lat:12.7696168, lng:79.1501433 },
-    { type:"lunch",    icon:"🍛", place:"Government school", area:"Bagayam", km:12.0,
+    { type:"lunch",    icon:"🍛", place:"Government Higher Secondary School", area:"Bagayam", km:12.0,
       url:"https://maps.app.goo.gl/MhCpSmV35Qaeupwr6?g_st=iw", lat:12.8690244, lng:79.1331391 },
     { type:"dinner",   icon:"🛏️", place:"Captain Mahal", area:"Katpadi", km:16.2,
       url:"https://maps.app.goo.gl/Qj2Ku9qToLhecsd27?g_st=iw", lat:12.9847231, lng:79.1353097 }
@@ -672,12 +729,15 @@ const ITINERARY = [
     { type:"dinner",   icon:"🛏️", place:"Sri Kalyana Venkateswaraswamy", area:"Keezh Tirupati", km:2.5,
       url:"https://maps.app.goo.gl/AU9DYJc9gCkEaBXF6", lat:13.6109542, lng:79.3279577 }
   ]},
-  { day:5, title:"Day 5", sub:"Keezh Tirupati ➔ Tirumala Darshanam", stops:[
+  { day:5, title:"Day 5", sub:"Keezh Tirupati ➔ Srivari Mettu ➔ Tirumala", stops:[
     { type:"start",     icon:"🚩", place:"Sri Kalyana Venkateswaraswamy", area:"Keezh Tirupati", km:0,
       note:"Start at 5:00 AM sharp.",
       url:"https://maps.app.goo.gl/AU9DYJc9gCkEaBXF6", lat:13.6109542, lng:79.3279577 },
-    { type:"darshanam", icon:"🛕", place:"Swamy Venkateshwara Temple", area:"Tirumala", km:23.9,
-      note:"Final destination — Darshanam. 🙏 Distance is by the ghat road; about 12.5 km of it is Keezh Tirupati ➔ Alipiri, then the climb to Tirumala.",
+    { type:"climb",     icon:"🪜", place:"Srivari Mettu Footpath Base", area:"Srivaari Mettu Road", km:6.2,
+      note:"Road walk ends here. The step climb to Tirumala starts at this gate — fill water and keep the group together before starting up.",
+      url:"https://maps.google.com/?q=13.662044,79.337093", lat:13.662044, lng:79.337093 },
+    { type:"darshanam", icon:"🛕", place:"Swamy Venkateshwara Temple", area:"Tirumala", km:3.3,
+      note:"Final destination — Darshanam. 🙏 Via Srivari Mettu: about 1.5 km of steps (roughly 2,400 steps) up to the hill, then about 1.8 km through Tirumala to the temple.",
       url:"https://maps.app.goo.gl/PhRtNswdgkGyJxHUA", lat:13.6832597, lng:79.3472794 }
   ]}
 ];
@@ -687,6 +747,7 @@ const BADGE = {
   breakfast:{ label:"Breakfast",  cls:"b-breakfast" },
   lunch:    { label:"Lunch",      cls:"b-lunch" },
   dinner:   { label:"Night Stay", cls:"b-dinner" },
+  climb:    { label:"Footpath Climb", cls:"b-climb" },
   darshanam:{ label:"Darshanam",  cls:"b-darshanam" }
 };
 
@@ -840,7 +901,7 @@ if(isPlaceholder){
   }
 }
 function seedDemo(){
-  for(let i=0;i<94;i++){
+  for(let i=0;i<Math.round(GROUP_SIZE*0.94);i++){
     const t=Math.random();
     const idx=Math.min(ROUTE_LINE.length-2,Math.floor(t*(ROUTE_LINE.length-1)));
     const f=t*(ROUTE_LINE.length-1)-idx;
@@ -976,7 +1037,7 @@ function startSharing(){
       if(mapReady) drawMe(lastPos.lat,lastPos.lng,p.coords.accuracy);
       push(lastPos);
       setGps("ON — sharing live · ±"+Math.round(p.coords.accuracy)+" m");
-      renderHero(); refreshCounts(); renderAdmin();
+      renderHero(); refreshCounts(); renderAdmin(); loadWeather();
     },
     e=>{
       setGps("GPS error: "+e.message);
@@ -997,6 +1058,7 @@ $("#shareToggle").addEventListener("change",e=>{
   if(e.target.checked){ if(!startSharing()) e.target.checked=false; }
   else stopSharing();
   localStorage.setItem(LS.share, e.target.checked?"1":"0");
+  refreshCounts();          // radar reacts to the toggle immediately
 });
 
 /* ============================================================
@@ -1055,13 +1117,35 @@ function isOnline(m){
 function refreshCounts(){
   const keys=Object.keys(members);
   const onlineKeys=keys.filter(k=>isOnline(members[k]));
-  let total=onlineKeys.length;
-  if(ME && lastPos && onlineKeys.indexOf(ME.phone)<0) total++;
-  total=Math.min(GROUP_SIZE,total);
 
-  $("#radarCount").textContent=total;
+  /* registered = everyone who has joined the app (not the planned group size) */
+  let registered=keys.length;
+  if(ME && keys.indexOf(ME.phone)<0) registered++;
+
+  let total=onlineKeys.length;                                   // active right now
+  if(ME && lastPos && onlineKeys.indexOf(ME.phone)<0) total++;
+  total=Math.min(registered,total);
+
   $("#mapCount").textContent=total;
+  $("#mapTotal").textContent=registered;
   const nb=$("#navBadge"); nb.textContent=total; nb.classList.toggle("hidden",total===0);
+
+  /* The radar only runs while THIS user is sharing their own GPS.
+     Toggle off  ➔  radar goes dark, no sweep, no counts. */
+  $("#radarTile").classList.toggle("off", !sharing);
+  $("#radarState").textContent = sharing ? "LIVE" : "OFF";
+  $("#radarState").classList.toggle("on", sharing);
+
+  if(!sharing){
+    $("#radarCount").textContent="OFF";
+    $("#radarUnit").textContent=registered+" REGISTERED";
+    $("#radarSpread").innerHTML="📴 Radar is off.<br>Turn on <b>Share My Live Location</b> to see the group.";
+    return;
+  }
+
+  /* active walkers / everyone registered in the app */
+  $("#radarCount").textContent=total+" / "+registered;
+  $("#radarUnit").textContent="ACTIVE / REGISTERED";
 
   if(total>0){
     const prog=onlineKeys.map(k=>progressKm(members[k].lat,members[k].lng));
@@ -1202,8 +1286,91 @@ function renderHero(){
   $("#progLeft").textContent=fmt(r.covered)+" km covered ("+Math.round(pct)+"%)";
   $("#progRight").textContent="of "+fmt(TOTAL_KM)+" km";
 }
-function refreshRoadmap(){ buildDayTiles(); renderTimeline(); renderHero(); }
+function refreshRoadmap(){ buildDayTiles(); renderTimeline(); renderHero(); loadWeather(); }
 $("#allDaysBtn").addEventListener("click",()=>{ currentDay="all"; refreshRoadmap(); });
+
+/* ============================================================
+   12b) WALKING WEATHER  (Open-Meteo — free, no API key needed)
+   ============================================================ */
+const WMO = {
+  0:["Clear sky","☀️"], 1:["Mainly clear","🌤️"], 2:["Partly cloudy","⛅"], 3:["Overcast","☁️"],
+  45:["Fog","🌫️"], 48:["Rime fog","🌫️"],
+  51:["Light drizzle","🌦️"], 53:["Drizzle","🌦️"], 55:["Heavy drizzle","🌦️"],
+  56:["Freezing drizzle","🌧️"], 57:["Freezing drizzle","🌧️"],
+  61:["Light rain","🌦️"], 63:["Rain","🌧️"], 65:["Heavy rain","🌧️"],
+  66:["Freezing rain","🌧️"], 67:["Freezing rain","🌧️"],
+  71:["Light snow","🌨️"], 73:["Snow","🌨️"], 75:["Heavy snow","🌨️"], 77:["Snow grains","🌨️"],
+  80:["Light showers","🌦️"], 81:["Showers","🌧️"], 82:["Heavy showers","⛈️"],
+  85:["Snow showers","🌨️"], 86:["Snow showers","🌨️"],
+  95:["Thunderstorm","⛈️"], 96:["Thunderstorm + hail","⛈️"], 99:["Thunderstorm + hail","⛈️"]
+};
+let wxLast = 0, wxLastKey = "";
+
+function wxPoint(){
+  if(lastPos) return {lat:lastPos.lat, lng:lastPos.lng, label:"Your location"};
+  const d = currentDay==="all" ? ITINERARY[0] : (ITINERARY.find(x=>String(x.day)===currentDay)||ITINERARY[0]);
+  const s = d.stops[0];
+  return {lat:s.lat, lng:s.lng, label:s.area};
+}
+function hhmm(iso){ return iso ? iso.slice(11,16) : "--:--"; }
+
+function loadWeather(force){
+  const p = wxPoint();
+  const key = p.lat.toFixed(2)+","+p.lng.toFixed(2);
+  if(!force && key===wxLastKey && Date.now()-wxLast < 15*60*1000) return;   // refresh every 15 min
+  wxLastKey=key; wxLast=Date.now();
+  $("#wxWhere").textContent = p.label;
+
+  const url="https://api.open-meteo.com/v1/forecast?latitude="+p.lat.toFixed(4)+
+    "&longitude="+p.lng.toFixed(4)+
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m"+
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"+
+    "&timezone=auto&forecast_days=1";
+
+  fetch(url).then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+    .then(paintWeather)
+    .catch(e=>{
+      $("#wxIcon").textContent="📡";
+      $("#wxDesc").textContent="Weather unavailable";
+      $("#wxAdvice").textContent="Could not reach the weather service ("+e.message+"). Check your connection — the rest of the app works offline.";
+    });
+}
+function paintWeather(w){
+  const c=w.current||{}, d=w.daily||{};
+  const code=c.weather_code, info=WMO[code]||["--","🌡️"];
+  const rain=(d.precipitation_probability_max||[0])[0]||0;
+  const hi=(d.temperature_2m_max||[])[0], lo=(d.temperature_2m_min||[])[0];
+  const feels=Math.round(c.apparent_temperature);
+
+  $("#wxIcon").textContent = info[1];
+  $("#wxTemp").innerHTML   = Math.round(c.temperature_2m)+"<sup>°C</sup>";
+  $("#wxDesc").textContent = info[0];
+  $("#wxFeels").textContent= feels+"°";
+  $("#wxHum").textContent  = Math.round(c.relative_humidity_2m)+"%";
+  $("#wxWind").textContent = Math.round(c.wind_speed_10m)+" km/h";
+  $("#wxRain").textContent = rain+"%";
+  $("#wxSunrise").textContent="🌅 "+hhmm((d.sunrise||[])[0]);
+  $("#wxSunset").textContent ="🌇 "+hhmm((d.sunset||[])[0]);
+  $("#wxHiLo").textContent  = (hi!=null? "H "+Math.round(hi)+"° · L "+Math.round(lo)+"°" : "");
+
+  /* walking advice */
+  const a=$("#wxAdvice"); a.className="wxadvice";
+  const wet = (c.precipitation>0) || rain>=60 || (code>=51&&code<=99);
+  if(wet){
+    a.classList.add("rain");
+    a.textContent="🌧️ Rain likely — cover bags, watch for slippery shoulders, and keep the group tight on the road edge.";
+  } else if(feels>=38){
+    a.classList.add("hot");
+    a.textContent="🥵 Severe heat ("+feels+"° feels-like) — walk before 10 AM, take a long midday halt, 1 L water per hour.";
+  } else if(feels>=33){
+    a.classList.add("hot");
+    a.textContent="🌡️ Hot — cover your head, drink 500 ml every half hour, and use shade at every halt.";
+  } else if(feels<=18){
+    a.textContent="🧥 Cool walking weather — carry a shawl for the early morning start.";
+  } else {
+    a.textContent="✅ Good walking weather — keep sipping water and check feet at every halt.";
+  }
+}
 
 /* ============================================================
    13) HYDRATION TIP (clock based)
@@ -1240,8 +1407,12 @@ $("#tab-admin").addEventListener("click",()=>showView("admin"));
 /* ============================================================
    15) BOOT
    ============================================================ */
+$("#authSub").textContent  = "Onnupuram ➔ Tirumala · 5 Days · "+fmt(TOTAL_KM)+" km";
+$("#mapFooter").textContent= "Total route ≈ "+fmt(TOTAL_KM)+" km. Stop pins are exact; the dashed line is a "+
+                             "straight-hop overview, not the walking path.";
 renderHydration();
 refreshRoadmap();
+loadWeather(true);
 if(demoMode){
   seedDemo();
   try{ showBroadcast(JSON.parse(localStorage.getItem(LS.bcast)||"null")); }catch(e){}
@@ -1252,7 +1423,7 @@ setGps("OFF — battery saver");
 if(ME){ openApp(); }          // returning user — skip the login screen
 else  { $("#authGate").classList.remove("hidden"); }
 
-setInterval(()=>{ refreshCounts(); renderHydration(); renderAdmin(); },30000);
+setInterval(()=>{ refreshCounts(); renderHydration(); renderAdmin(); loadWeather(); },30000);
 window.addEventListener("resize",()=>{ if(map) map.invalidateSize(); });
 </script>
 </body>
